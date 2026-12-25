@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f3ed">
+<title>我的小账本</title>
+<style>
+:root{--bg:#f7f3ed;--paper:#fffdf9;--ink:#38352f;--muted:#8b857b;--line:#eee7dc;--green:#547b61;--red:#b66d5d;--gold:#c49a5a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.app{max-width:520px;margin:0 auto;padding:22px 17px 40px}
+header{display:flex;justify-content:space-between;align-items:center;margin:8px 2px 20px}
+h1{font-size:23px;margin:0;font-weight:750;letter-spacing:.5px}.sub{font-size:12px;color:var(--muted);margin-top:5px}
+.pill{font-size:11px;color:var(--green);background:#e8f0e8;padding:7px 10px;border-radius:20px}
+.summary{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 5px 18px #51432a0a}
+.eyebrow{font-size:12px;color:var(--muted)}.balance{font-size:34px;font-weight:750;margin:7px 0 18px;letter-spacing:-1px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:#f8f5ef;border-radius:14px;padding:12px}.stat span{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:18px;margin-top:6px}.income{color:var(--green)}.expense{color:var(--red)}
+.voice{margin:17px 0;background:#efe9df;border-radius:22px;padding:18px}
+.voice-main{display:flex;align-items:center;gap:15px}
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 94px}
+.mic{border:0;width:76px;height:76px;border-radius:50%;background:var(--green);color:white;font-size:29px;box-shadow:0 7px 16px #547b6133;cursor:pointer}
+.mic.listening{background:var(--red);animation:pulse 1.3s infinite}@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 0 12px #b66d5d20}}
+.mic-label{font-size:11px;color:var(--muted)}
+.voice-example{flex:1;min-width:0;background:#fffdf9;border:1px solid #e8dfd2;border-radius:16px;padding:13px}
+.example-kicker{font-size:11px;color:var(--gold);font-weight:700;margin-bottom:7px}
+.example-text{font-size:13px;line-height:1.65;color:var(--ink);min-height:43px}
+.example-tip{font-size:10px;color:var(--muted);margin-top:7px}
+.voice h2{font-size:16px;margin:0 0 5px}.hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}
+.transcript{font-size:13px;color:#5f594f;min-height:20px;margin-top:12px;text-align:center}
+@media(max-width:360px){.voice-main{gap:9px}.mic-wrap{flex-basis:80px}.mic{width:68px;height:68px}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:17px;margin-top:14px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.panel h3{font-size:15px;margin:0}.small{font-size:11px;color:var(--muted)}
+form{display:grid;grid-template-columns:1fr 1fr;gap:9px}input,select{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fffefa;color:var(--ink);font-size:14px;min-width:0}
+.wide{grid-column:1/-1}.primary{border:0;background:var(--green);color:white;border-radius:12px;padding:13px;font-size:14px;font-weight:650;cursor:pointer}
+.list{display:flex;flex-direction:column;gap:0}.item{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item-title{font-size:14px;font-weight:650}.item-meta{font-size:11px;color:var(--muted);margin-top:4px}.amount{font-weight:700;font-size:15px}.empty{text-align:center;color:var(--muted);font-size:13px;padding:20px 0}
+.actions{display:flex;gap:8px;align-items:center}.edit{border:0;background:#f2eee7;border-radius:9px;padding:7px 9px;color:#71695e;font-size:11px}
+.notice{font-size:11px;color:var(--muted);line-height:1.65;margin:14px 3px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#37352f;color:#fff;padding:10px 15px;border-radius:20px;font-size:12px;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><h1>我的小账本</h1><div class="sub" id="today"></div></div><span class="pill">轻量 · 私人账本</span></header>
+<section class="summary">
+<div class="eyebrow">本月结余</div><div class="balance" id="balance">¥0.00</div>
+<div class="stats"><div class="stat"><span>本月收入</span><strong class="income" id="income">¥0.00</strong></div><div class="stat"><span>本月支出</span><strong class="expense" id="expense">¥0.00</strong></div></div>
+</section>
+<section class="voice">
+<h2 id="voiceTitle">语音记账</h2>
+<div class="voice-main">
+  <div class="mic-wrap">
+    <button class="mic" id="mic" aria-label="开始语音记账">🎙</button>
+    <span class="mic-label">点我开始说</span>
+  </div>
+  <div class="voice-example">
+    <div class="example-kicker">✦ 试着这样说</div>
+    <div class="example-text" id="exampleText">“今天买菜花了三十五元。”</div>
+    <div class="example-tip">支出、收入都可以记录</div>
+  </div>
+</div>
+<div class="hint">开始后可以连续说多笔账目；说完再点一次结束，核对后保存。</div>
+<div class="transcript" id="transcript">语音不可用时，也可以在下方手动记账。</div>
+</section>
+<section class="panel">
+<div class="panel-head"><h3 id="formTitle">手动记一笔</h3><span class="small">随时可以修改</span></div>
+<form id="entryForm">
+<input id="note" placeholder="写点说明，如：买菜" required>
+<input id="amount" type="number" min="0.01" step="0.01" placeholder="金额（元）" required>
+<select id="type"><option value="expense">支出</option><option value="income">收入</option></select>
+<select id="category"><option>餐饮</option><option>买菜</option><option>交通</option><option>购物</option><option>居家</option><option>医疗</option><option>工资</option><option>兼职</option><option>其他</option></select>
+<button class="primary wide" id="saveBtn">保存账目</button>
+<button type="button" class="wide edit" id="cancelEdit" hidden>取消修改</button>
+</form>
+</section>
+<section class="panel">
+<div class="panel-head"><h3>最近账目</h3><span class="small" id="count">0 笔</span></div>
+<div class="list" id="entries"><div class="empty">还没有账目，试着记下第一笔吧。</div></div>
+</section>
+<p class="notice">数据目前只保存在这台设备的浏览器中。清除浏览器数据或更换设备可能导致记录丢失，请定期导出备份。语音识别需要浏览器支持，并可能需要联网及麦克风权限。</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='my_ledger_v1';
+let records=JSON.parse(localStorage.getItem(KEY)||'[]'), editing=null, recognition=null, listening=false, pending=[];
+const money=n=>'¥'+Number(n||0).toFixed(2);
+const dateKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+$('today').textContent=new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+function save(){localStorage.setItem(KEY,JSON.stringify(records));render()}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function render(){
+ const month=dateKey(new Date()).slice(0,7), rows=records.filter(r=>r.date.startsWith(month));
+ const inc=rows.filter(r=>r.type==='income').reduce((a,b)=>a+b.amount,0),out=rows.filter(r=>r.type==='expense').reduce((a,b)=>a+b.amount,0);
+ $('income').textContent=money(inc);$('expense').textContent=money(out);$('balance').textContent=money(inc-out);$('count').textContent=records.length+' 笔';
+ $('entries').innerHTML='';
+ if(!records.length){$('entries').innerHTML='<div class="empty">还没有账目，试着记下第一笔吧。</div>';return}
+ [...records].sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,30).forEach(r=>{
+  const div=document.createElement('div');div.className='item';
+  const left=document.createElement('div');const title=document.createElement('div');title.className='item-title';title.textContent=r.note;
+  const meta=document.createElement('div');meta.className='item-meta';meta.textContent=r.category+' · '+r.date;left.append(title,meta);
+  const right=document.createElement('div');right.className='actions';const amt=document.createElement('span');amt.className='amount '+(r.type==='income'?'income':'expense');amt.textContent=(r.type==='income'?'+':'−')+money(r.amount);
+  const edit=document.createElement('button');edit.className='edit';edit.textContent='修改';edit.onclick=()=>editRecord(r.id);right.append(amt,edit);div.append(left,right);$('entries').append(div);
+ });
+}
+function addRecord(data){records.push({...data,id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),created:Date.now()});save()}
+$('entryForm').onsubmit=e=>{e.preventDefault();const data={note:$('note').value.trim(),amount:Number($('amount').value),type:$('type').value,category:$('category').value,date:dateKey(new Date())};if(!data.note||!data.amount||data.amount<=0)return;
+ if(editing){records=records.map(r=>r.id===editing?{...r,...data}:r);editing=null;toast('账目已修改')}else{addRecord(data);toast('已保存一笔账目')}
+ $('entryForm').reset();$('formTitle').textContent='手动记一笔';$('saveBtn').textContent='保存账目';$('cancelEdit').hidden=true;save();
+};
+function editRecord(id){const r=records.find(x=>x.id===id);if(!r)return;editing=id;$('note').value=r.note;$('amount').value=r.amount;$('type').value=r.type;$('category').value=r.category;$('formTitle').textContent='修改账目';$('saveBtn').textContent='保存修改';$('cancelEdit').hidden=false;window.scrollTo({top:0,behavior:'smooth'})}
+$('cancelEdit').onclick=()=>{editing=null;$('entryForm').reset();$('formTitle').textContent='手动记一笔';$('saveBtn').textContent='保存账目';$('cancelEdit').hidden=true};
+function parseChineseNum(s){
+ const digits={'零':0,'〇':0,'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+ if(/^\d+(\.\d+)?$/.test(s))return Number(s);
+ let total=0,section=0,num=0;
+ for(const c of s){if(c in digits)num=digits[c];else if(c==='十'){section+=(num||1)*10;num=0}else if(c==='百'){section+=(num||1)*100;num=0}else if(c==='千'){section+=(num||1)*1000;num=0}else return NaN}
+ return total+section+num;
+}
+function parseSpeech(text){
+ const cleaned=text.replace(/[，。；、]/g,' ').replace(/(然后|还有|另外|再|以及)/g,' ');
+ const chunks=cleaned.split(/\s+/).filter(Boolean), out=[];
+ for(let chunk of chunks){
+  let type=/收入|收到|到账|工资|退款|进账/.test(chunk)?'income':'expense';
+  let m=chunk.match(/(\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千]+)\s*(?:块钱|块|元|元钱)/);
+  if(!m)continue;let amount=parseChineseNum(m[1]);if(!Number.isFinite(amount)||amount<=0)continue;
+  let note=chunk.replace(m[0],'').replace(/(我|今天|刚刚|刚才|早上|上午|中午|下午|晚上|买了|买|花了|支出|收入|收到|一笔|元钱|块钱)/g,'').trim()|| (type==='income'?'收入':'其他');
+  let category='其他';
+  if(/菜|蔬菜|水果/.test(chunk))category='买菜';else if(/饭|餐|咖啡|奶茶/.test(chunk))category='餐饮';else if(/打车|地铁|公交|交通/.test(chunk))category='交通';else if(/工资/.test(chunk))category='工资';else if(/兼职/.test(chunk))category='兼职';else if(/购物|衣服|鞋/.test(chunk))category='购物';
+  out.push({note,amount,type,category,date:dateKey(new Date())});
+ }
+ return out;
+}
+function showPending(items,raw){
+ pending=items;$('transcript').textContent=raw+'；识别到 '+items.length+' 笔，请在下方逐笔确认后保存。';
+ if(!items.length){toast('没识别出金额，请试试“买菜三十五元”');return}
+ const first=items[0];$('note').value=first.note;$('amount').value=first.amount;$('type').value=first.type;$('category').value=first.category;
+ if(items.length>1){toast('目前先逐笔核对保存，避免误记')}
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){recognition=new SR();recognition.lang='zh-CN';recognition.continuous=true;recognition.interimResults=true;
+ recognition.onresult=e=>{let finalText='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript}
+ if(finalText){$('transcript').textContent=finalText;const parsed=parseSpeech(finalText);if(parsed.length)showPending(parsed,finalText)}
+ };
+ recognition.onerror=e=>{toast('语音识别遇到问题：'+e.error);stopVoice()};
+ recognition.onend=()=>{if(listening){try{recognition.start()}catch(e){stopVoice()}}};
+}else{$('mic').disabled=true;$('mic').style.opacity='.45';$('voiceTitle').textContent='当前浏览器暂不支持语音识别';}
+function stopVoice(){listening=false;$('mic').classList.remove('listening');$('voiceTitle').textContent='点一下，开始连续说账单';if(recognition){try{recognition.stop()}catch(e){}}}
+$('mic').onclick=()=>{if(!recognition){toast('请使用支持语音识别的浏览器，或手动输入');return}
+ if(!listening){listening=true;$('mic').classList.add('listening');$('voiceTitle').textContent='正在听你说，点一下结束';try{recognition.start()}catch(e){toast('无法启动麦克风，请检查权限');stopVoice()}}
+ else{stopVoice();toast('语音已结束，请核对识别结果')}
+};
+render();
+const examples=['“今天买菜花了三十五元。”','“刚刚打车花了二十元。”','“收到兼职收入五百元。”','“早上咖啡二十八元，中午午餐三十六元。”'];
+let exampleIndex=0;
+setInterval(()=>{exampleIndex=(exampleIndex+1)%examples.length;const node=$('exampleText');if(node)node.textContent=examples[exampleIndex]},4200);
+</script>
+</body>
+</html>
